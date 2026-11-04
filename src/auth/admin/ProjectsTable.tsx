@@ -14,8 +14,7 @@ import { CmsDialog } from "@/components/CmsDialog"
 import { FieldInput } from "@/components/FieldInput"
 import { ProcessingOverlay } from "@/components/ProcessingOverlay"
 import { toaster } from "@/components/ui/toaster"
-
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024
+import { compressImageToWebp } from "@/lib/compress-image-to-webp"
 
 type ProjectsTableProps = {
   projects: ProjectItem[]
@@ -59,6 +58,7 @@ export function ProjectsTable({
   const [coverPreview, setCoverPreview] = useState("")
   const [formError, setFormError] = useState("")
   const [creating, setCreating] = useState(false)
+  const [compressingImage, setCompressingImage] = useState(false)
   const [open, setOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<ProjectItem | null>(null)
   const [deleteError, setDeleteError] = useState("")
@@ -83,7 +83,7 @@ export function ProjectsTable({
   }
 
   const closeModal = () => {
-    if (creating) return
+    if (creating || compressingImage) return
     setOpen(false)
     setName("")
     setDescription("")
@@ -95,15 +95,18 @@ export function ProjectsTable({
     const file = files?.[0]
     if (!file) return
     setFormError("")
-    if (!file.type.startsWith("image/")) {
-      setFormError("Choose an image file (PNG, JPG, or similar).")
-      return
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setFormError("Image must be 2 MB or smaller.")
-      return
-    }
-    setCoverFile(file)
+    setCompressingImage(true)
+    void compressImageToWebp(file)
+      .then((webp) => {
+        setCoverFile(webp)
+      })
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : "Could not process the image."
+        setFormError(message)
+      })
+      .finally(() => {
+        setCompressingImage(false)
+      })
   }
 
   const createProject = async () => {
@@ -112,7 +115,7 @@ export function ProjectsTable({
       setFormError("Add a project image.")
       return
     }
-    if (!title || creating) {
+    if (!title || creating || compressingImage) {
       if (!title) setFormError("Enter a project name.")
       return
     }
@@ -441,7 +444,7 @@ export function ProjectsTable({
               borderColor="#e6e6e6"
               color="#181818"
               {...dimOnPress}
-              disabled={creating}
+              disabled={creating || compressingImage}
               onClick={closeModal}
             >
               Cancel
@@ -454,7 +457,7 @@ export function ProjectsTable({
               color="white"
               fontWeight="600"
               {...dimOnPress}
-              disabled={creating}
+              disabled={creating || compressingImage}
               onClick={() => void createProject()}
             >
               {creating ? "Creating…" : "Create project"}
@@ -481,11 +484,14 @@ export function ProjectsTable({
               borderStyle={coverPreview ? "solid" : "dashed"}
               bg="#fafafa"
               overflow="hidden"
-              cursor="pointer"
+              cursor={creating || compressingImage ? "not-allowed" : "pointer"}
+              opacity={creating || compressingImage ? 0.6 : 1}
               p={coverPreview ? 0 : 4}
-              _hover={{ opacity: 0.85 }}
-              _active={{ opacity: 0.7 }}
-              onClick={() => imageInputRef.current?.click()}
+              _hover={{ opacity: creating || compressingImage ? 0.6 : 0.85 }}
+              _active={{ opacity: creating || compressingImage ? 0.6 : 0.7 }}
+              onClick={() => {
+                if (!creating && !compressingImage) imageInputRef.current?.click()
+              }}
             >
               {coverPreview ? (
                 <Image src={coverPreview} alt="" w="full" h="160px" objectFit="cover" />
@@ -507,9 +513,6 @@ export function ProjectsTable({
                   <Text fontSize="14px" fontWeight="600">
                     Upload project image
                   </Text>
-                  <Text fontSize="13px" color="#6b6b6b" mt={1}>
-                    PNG or JPG, up to 2 MB
-                  </Text>
                 </>
               )}
             </Box>
@@ -524,7 +527,7 @@ export function ProjectsTable({
                 color="#181818"
                 fontSize="13px"
                 {...dimOnPress}
-                disabled={creating}
+                disabled={creating || compressingImage}
                 onClick={() => imageInputRef.current?.click()}
               >
                 Replace image
@@ -545,7 +548,7 @@ export function ProjectsTable({
             value={name}
             aria-label="Project name"
             placeholder="Project name"
-            disabled={creating}
+            disabled={creating || compressingImage}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
@@ -558,7 +561,7 @@ export function ProjectsTable({
             value={description}
             aria-label="Project description"
             placeholder="Description"
-            disabled={creating}
+            disabled={creating || compressingImage}
             onChange={(event) => setDescription(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
@@ -621,6 +624,12 @@ export function ProjectsTable({
           </Text>
         ) : null}
       </CmsDialog>
+
+      <ProcessingOverlay
+        open={compressingImage}
+        message="Compressing image…"
+        allowCancel={false}
+      />
 
       <ProcessingOverlay
         open={creating}

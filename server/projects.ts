@@ -3,7 +3,7 @@ import { handleApiError } from "./api-errors.ts"
 import { fail, isUuid, listProjects, query, readProject } from "./project-data.ts"
 import { deleteObject, deletePrefix, putObject } from "./r2.ts"
 
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const ALLOWED_TYPES = new Map([
   ["image/jpeg", "jpg"],
   ["image/png", "png"],
@@ -36,7 +36,7 @@ function optionalText(value: unknown, label: string, max: number) {
 async function storeCover(projectId: string, file: File) {
   const extension = ALLOWED_TYPES.get(file.type)
   if (!extension) fail(400, "Use a JPEG, PNG, WebP, or GIF image.")
-  if (file.size > MAX_IMAGE_BYTES) fail(400, "Each image must be 2 MB or smaller.")
+  if (file.size > MAX_IMAGE_BYTES) fail(400, "Each image must be 10 MB or smaller.")
 
   await readProject(projectId)
 
@@ -65,7 +65,7 @@ async function storeCover(projectId: string, file: File) {
 async function storeGalleryImage(projectId: string, file: File) {
   const extension = ALLOWED_TYPES.get(file.type)
   if (!extension) fail(400, "Use a JPEG, PNG, WebP, or GIF image.")
-  if (file.size > MAX_IMAGE_BYTES) fail(400, "Each image must be 2 MB or smaller.")
+  if (file.size > MAX_IMAGE_BYTES) fail(400, "Each image must be 10 MB or smaller.")
 
   await readProject(projectId)
 
@@ -89,7 +89,7 @@ async function storeGalleryImage(projectId: string, file: File) {
 async function storeContentImage(projectId: string, file: File) {
   const extension = ALLOWED_TYPES.get(file.type)
   if (!extension) fail(400, "Use a JPEG, PNG, WebP, or GIF image.")
-  if (file.size > MAX_IMAGE_BYTES) fail(400, "Each image must be 2 MB or smaller.")
+  if (file.size > MAX_IMAGE_BYTES) fail(400, "Each image must be 10 MB or smaller.")
 
   await readProject(projectId)
 
