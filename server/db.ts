@@ -6,7 +6,33 @@ const databaseUrl = process.env.DATABASE_URL
 export const pool = databaseUrl ? new Pool({ connectionString: databaseUrl }) : null
 
 const schema = `
-CREATE TABLE IF NOT EXISTS services (
+DO $$
+BEGIN
+  IF to_regclass('public.services') IS NOT NULL AND to_regclass('public.cms_services') IS NULL THEN
+    ALTER TABLE services RENAME TO cms_services;
+  END IF;
+  IF to_regclass('public.service_images') IS NOT NULL AND to_regclass('public.cms_service_images') IS NULL THEN
+    ALTER TABLE service_images RENAME TO cms_service_images;
+  END IF;
+  IF to_regclass('public.page_images') IS NOT NULL AND to_regclass('public.cms_page_images') IS NULL THEN
+    ALTER TABLE page_images RENAME TO cms_page_images;
+  END IF;
+  IF to_regclass('public.projects') IS NOT NULL AND to_regclass('public.cms_projects') IS NULL THEN
+    ALTER TABLE projects RENAME TO cms_projects;
+  END IF;
+  IF to_regclass('public.project_images') IS NOT NULL AND to_regclass('public.cms_project_images') IS NULL THEN
+    ALTER TABLE project_images RENAME TO cms_project_images;
+  END IF;
+  IF to_regclass('public.admin_users') IS NOT NULL AND to_regclass('public.cms_admin_users') IS NULL THEN
+    ALTER TABLE admin_users RENAME TO cms_admin_users;
+  END IF;
+END $$;
+
+ALTER INDEX IF EXISTS service_images_service_id_idx RENAME TO cms_service_images_service_id_idx;
+ALTER INDEX IF EXISTS page_images_page_id_idx RENAME TO cms_page_images_page_id_idx;
+ALTER INDEX IF EXISTS project_images_project_id_idx RENAME TO cms_project_images_project_id_idx;
+
+CREATE TABLE IF NOT EXISTS cms_services (
   id uuid PRIMARY KEY,
   title text NOT NULL,
   description text NOT NULL DEFAULT '',
@@ -16,20 +42,20 @@ CREATE TABLE IF NOT EXISTS services (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS service_images (
+CREATE TABLE IF NOT EXISTS cms_service_images (
   id uuid PRIMARY KEY,
-  service_id uuid NOT NULL REFERENCES services(id) ON DELETE CASCADE,
+  service_id uuid NOT NULL REFERENCES cms_services(id) ON DELETE CASCADE,
   name text NOT NULL,
   object_key text NOT NULL,
   position integer NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS service_images_service_id_idx ON service_images (service_id);
+CREATE INDEX IF NOT EXISTS cms_service_images_service_id_idx ON cms_service_images (service_id);
 
-ALTER TABLE services ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
-ALTER TABLE services ADD COLUMN IF NOT EXISTS cover_object_key text;
-ALTER TABLE services ADD COLUMN IF NOT EXISTS cover_name text NOT NULL DEFAULT '';
+ALTER TABLE cms_services ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE cms_services ADD COLUMN IF NOT EXISTS cover_object_key text;
+ALTER TABLE cms_services ADD COLUMN IF NOT EXISTS cover_name text NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS cms_pages (
   id text PRIMARY KEY,
@@ -41,7 +67,7 @@ CREATE TABLE IF NOT EXISTS cms_pages (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS page_images (
+CREATE TABLE IF NOT EXISTS cms_page_images (
   id uuid PRIMARY KEY,
   page_id text NOT NULL REFERENCES cms_pages(id) ON DELETE CASCADE,
   name text NOT NULL,
@@ -50,9 +76,9 @@ CREATE TABLE IF NOT EXISTS page_images (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS page_images_page_id_idx ON page_images (page_id);
+CREATE INDEX IF NOT EXISTS cms_page_images_page_id_idx ON cms_page_images (page_id);
 
-CREATE TABLE IF NOT EXISTS projects (
+CREATE TABLE IF NOT EXISTS cms_projects (
   id uuid PRIMARY KEY,
   title text NOT NULL,
   description text NOT NULL DEFAULT '',
@@ -64,20 +90,20 @@ CREATE TABLE IF NOT EXISTS projects (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS project_images (
+CREATE TABLE IF NOT EXISTS cms_project_images (
   id uuid PRIMARY KEY,
-  project_id uuid NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  project_id uuid NOT NULL REFERENCES cms_projects(id) ON DELETE CASCADE,
   name text NOT NULL,
   object_key text NOT NULL,
   position integer NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS project_images_project_id_idx ON project_images (project_id);
+CREATE INDEX IF NOT EXISTS cms_project_images_project_id_idx ON cms_project_images (project_id);
 
-ALTER TABLE projects ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE cms_projects ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 
-CREATE TABLE IF NOT EXISTS admin_users (
+CREATE TABLE IF NOT EXISTS cms_admin_users (
   id uuid PRIMARY KEY,
   email text NOT NULL UNIQUE,
   password_hash text NOT NULL,

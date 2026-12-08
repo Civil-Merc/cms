@@ -96,14 +96,14 @@ function toProjectSummary(row: ProjectSummaryRow): ProjectSummary {
 async function loadGalleryImages(projectIds: string[]) {
   if (!projectIds.length) return [] as ImageRow[]
   return query<ImageRow>(
-    "SELECT id, project_id, name, object_key, position FROM project_images WHERE project_id = ANY($1::uuid[]) ORDER BY position",
+    "SELECT id, project_id, name, object_key, position FROM cms_project_images WHERE project_id = ANY($1::uuid[]) ORDER BY position",
     [projectIds],
   )
 }
 
 export async function listProjects() {
   const rows = await query<ProjectRow>(
-    `SELECT id, title, description, content, cover_object_key, cover_name, updated_at FROM projects ${LIST_ORDER}`,
+    `SELECT id, title, description, content, cover_object_key, cover_name, updated_at FROM cms_projects ${LIST_ORDER}`,
   )
   const images = await loadGalleryImages(rows.map((row) => row.id))
   return rows.map((row) => toProject(row, images))
@@ -111,7 +111,7 @@ export async function listProjects() {
 
 export async function listProjectSummaries() {
   const rows = await query<ProjectSummaryRow>(
-    `SELECT id, title, description, cover_object_key, cover_name, updated_at FROM projects ${LIST_ORDER}`,
+    `SELECT id, title, description, cover_object_key, cover_name, updated_at FROM cms_projects ${LIST_ORDER}`,
   )
   return rows.map(toProjectSummary)
 }
@@ -119,13 +119,13 @@ export async function listProjectSummaries() {
 export async function readProject(id: string) {
   if (!isUuid(id)) fail(400, "That project id is not valid.")
   const rows = await query<ProjectRow>(
-    "SELECT id, title, description, content, cover_object_key, cover_name, updated_at FROM projects WHERE id = $1",
+    "SELECT id, title, description, content, cover_object_key, cover_name, updated_at FROM cms_projects WHERE id = $1",
     [id],
   )
   const row = rows[0]
   if (!row) fail(404, "Project not found.")
   const images = await query<ImageRow>(
-    "SELECT id, project_id, name, object_key, position FROM project_images WHERE project_id = $1 ORDER BY position",
+    "SELECT id, project_id, name, object_key, position FROM cms_project_images WHERE project_id = $1 ORDER BY position",
     [id],
   )
   return toProject(row, images)

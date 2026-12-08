@@ -57,11 +57,11 @@ async function storePageImage(file: File, folder: "gallery" | "content") {
   }
 
   const positions = await query<{ next_position: number }>(
-    "SELECT COALESCE(MAX(position), 0) + 1 AS next_position FROM page_images WHERE page_id = $1",
+    "SELECT COALESCE(MAX(position), 0) + 1 AS next_position FROM cms_page_images WHERE page_id = $1",
     [ABOUT_PAGE_ID],
   )
   await query(
-    "INSERT INTO page_images (id, page_id, name, object_key, position) VALUES ($1, $2, $3, $4, $5)",
+    "INSERT INTO cms_page_images (id, page_id, name, object_key, position) VALUES ($1, $2, $3, $4, $5)",
     [imageId, ABOUT_PAGE_ID, file.name.slice(0, 180), objectKey, positions[0]?.next_position ?? 1],
   )
   await touchPageUpdated(ABOUT_PAGE_ID)
@@ -109,7 +109,7 @@ aboutPage.delete("/images/:imageId", async (c) => {
   const imageId = c.req.param("imageId")
   if (!isUuid(imageId)) fail(400, "That image id is not valid.")
   const rows = await query<{ object_key: string }>(
-    "DELETE FROM page_images WHERE id = $1 AND page_id = $2 RETURNING object_key",
+    "DELETE FROM cms_page_images WHERE id = $1 AND page_id = $2 RETURNING object_key",
     [imageId, ABOUT_PAGE_ID],
   )
   const objectKey = rows[0]?.object_key

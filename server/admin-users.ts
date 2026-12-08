@@ -34,11 +34,11 @@ export async function ensureSuperAdminSeed() {
   if (!pool) return
 
   const email = normalizeEmail(SUPER_ADMIN_EMAIL)
-  const existing = await pool.query<{ id: string }>("SELECT id FROM admin_users WHERE email = $1", [email])
+  const existing = await pool.query<{ id: string }>("SELECT id FROM cms_admin_users WHERE email = $1", [email])
   if (existing.rows[0]) return
 
   const passwordHash = await hashPassword(SUPER_ADMIN_SEED_PASSWORD)
-  await pool.query("INSERT INTO admin_users (id, email, password_hash, role) VALUES ($1, $2, $3, 'super_admin')", [
+  await pool.query("INSERT INTO cms_admin_users (id, email, password_hash, role) VALUES ($1, $2, $3, 'super_admin')", [
     crypto.randomUUID(),
     email,
     passwordHash,
@@ -46,14 +46,14 @@ export async function ensureSuperAdminSeed() {
 }
 
 export async function findAdminByEmail(email: string) {
-  const rows = await query<AdminUserRow>("SELECT id, email, password_hash, role FROM admin_users WHERE email = $1", [
+  const rows = await query<AdminUserRow>("SELECT id, email, password_hash, role FROM cms_admin_users WHERE email = $1", [
     normalizeEmail(email),
   ])
   return rows[0] ?? null
 }
 
 export async function findAdminById(id: string) {
-  const rows = await query<AdminUserRow>("SELECT id, email, password_hash, role FROM admin_users WHERE id = $1", [id])
+  const rows = await query<AdminUserRow>("SELECT id, email, password_hash, role FROM cms_admin_users WHERE id = $1", [id])
   return rows[0] ?? null
 }
 

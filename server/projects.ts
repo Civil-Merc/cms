@@ -14,7 +14,7 @@ const ALLOWED_TYPES = new Map([
 export type { ProjectRecord } from "./project-data.ts"
 
 async function touchProjectUpdated(projectId: string) {
-  await query("UPDATE projects SET updated_at = now() WHERE id = $1", [projectId])
+  await query("UPDATE cms_projects SET updated_at = now() WHERE id = $1", [projectId])
 }
 
 function textField(value: unknown, label: string, max: number) {
@@ -45,7 +45,7 @@ async function storeCover(projectId: string, file: File) {
   await putObject(objectKey, bytes, file.type)
 
   const current = await query<{ cover_object_key: string | null }>(
-    "SELECT cover_object_key FROM projects WHERE id = $1",
+    "SELECT cover_object_key FROM cms_projects WHERE id = $1",
     [projectId],
   )
   const previousKey = current[0]?.cover_object_key
@@ -56,7 +56,7 @@ async function storeCover(projectId: string, file: File) {
   }
 
   await query(
-    "UPDATE projects SET cover_object_key = $2, cover_name = $3, updated_at = now() WHERE id = $1",
+    "UPDATE cms_projects SET cover_object_key = $2, cover_name = $3, updated_at = now() WHERE id = $1",
     [projectId, objectKey, file.name.slice(0, 180)],
   )
   return readProject(projectId)
@@ -75,11 +75,11 @@ async function storeGalleryImage(projectId: string, file: File) {
   await putObject(objectKey, bytes, file.type)
 
   const positions = await query<{ next_position: number }>(
-    "SELECT COALESCE(MAX(position), 0) + 1 AS next_position FROM project_images WHERE project_id = $1",
+    "SELECT COALESCE(MAX(position), 0) + 1 AS next_position FROM cms_project_images WHERE project_id = $1",
     [projectId],
   )
   await query(
-    "INSERT INTO project_images (id, project_id, name, object_key, position) VALUES ($1, $2, $3, $4, $5)",
+    "INSERT INTO cms_project_images (id, project_id, name, object_key, position) VALUES ($1, $2, $3, $4, $5)",
     [imageId, projectId, file.name.slice(0, 180), objectKey, positions[0]?.next_position ?? 1],
   )
   await touchProjectUpdated(projectId)
@@ -122,8 +122,8 @@ projects.post("/", async (c) => {
   const file = await fileFromBody(body)
   const id = crypto.randomUUID()
   await query(
-    `INSERT INTO projects (id, title, description, content, position)
-     VALUES ($1, $2, $3, '', (SELECT COALESCE(MAX(position), 0) + 1 FROM projects))`,
+    `INSERT INTO cms_projects (id, title, description, content, position)
+     VALUES ($1, $2, $3, '', (SELECT COALESCE(MAX(position), 0) + 1 FROM cms_projects))`,
     [id, title, description],
   )
   return c.json(await storeCover(id, file), 201)
@@ -138,7 +138,7 @@ projects.patch("/:id", async (c) => {
     body.description === undefined ? current.description : (optionalText(body.description, "Description", 500) ?? "")
   const content = body.content === undefined ? current.content : optionalText(body.content, "Content", 200_000) ?? ""
   await query(
-    "UPDATE projects SET title = $2, description = $3, content = $4, updated_at = now() WHERE id = $1",
+    "UPDATE cms_projects SET title = $2, description = $3, content = $4, updated_at = now() WHERE id = $1",
     [id, title, description, content],
   )
   return c.json(await readProject(id))
@@ -147,14 +147,14 @@ projects.patch("/:id", async (c) => {
 projects.delete("/:id", async (c) => {
   const id = c.req.param("id")
   if (!isUuid(id)) fail(400, "That project id is not valid.")
-  const rows = await query<{ id: string }>("SELECT id FROM projects WHERE id = $1", [id])
+  const rows = await query<{ id: string }>("SELECT id FROM cms_projects WHERE id = $1", [id])
   if (!rows[0]) fail(404, "Project not found.")
   try {
     await deletePrefix(`projects/${id}/`)
   } catch (error: unknown) {
     console.error("Could not purge project files from R2.", error)
   }
-  await query("DELETE FROM projects WHERE id = $1", [id])
+  await query("DELETE FROM cms_projects WHERE id = $1", [id])
   return c.json({ ok: true })
 })
 
@@ -176,7 +176,7 @@ projects.delete("/:id/images/:imageId", async (c) => {
   const imageId = c.req.param("imageId")
   if (!isUuid(id) || !isUuid(imageId)) fail(400, "That image id is not valid.")
   const rows = await query<{ object_key: string }>(
-    "DELETE FROM project_images WHERE id = $1 AND project_id = $2 RETURNING object_key",
+    "DELETE FROM cms_project_images WHERE id = $1 AND project_id = $2 RETURNING object_key",
     [imageId, id],
   )
   const objectKey = rows[0]?.object_key

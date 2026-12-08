@@ -81,7 +81,7 @@ function toPublicAboutPage(page: PageRecord): PublicAboutPage {
 
 async function loadAboutImages() {
   return query<PageImageRow>(
-    "SELECT id, page_id, name, object_key, position FROM page_images WHERE page_id = $1 ORDER BY position",
+    "SELECT id, page_id, name, object_key, position FROM cms_page_images WHERE page_id = $1 ORDER BY position",
     [ABOUT_PAGE_ID],
   )
 }

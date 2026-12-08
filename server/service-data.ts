@@ -96,14 +96,14 @@ function toServiceSummary(row: ServiceSummaryRow): ServiceSummary {
 async function loadGalleryImages(serviceIds: string[]) {
   if (!serviceIds.length) return [] as ImageRow[]
   return query<ImageRow>(
-    "SELECT id, service_id, name, object_key, position FROM service_images WHERE service_id = ANY($1::uuid[]) ORDER BY position",
+    "SELECT id, service_id, name, object_key, position FROM cms_service_images WHERE service_id = ANY($1::uuid[]) ORDER BY position",
     [serviceIds],
   )
 }
 
 export async function listServices() {
   const rows = await query<ServiceRow>(
-    `SELECT id, title, description, content, cover_object_key, cover_name, updated_at FROM services ${LIST_ORDER}`,
+    `SELECT id, title, description, content, cover_object_key, cover_name, updated_at FROM cms_services ${LIST_ORDER}`,
   )
   const images = await loadGalleryImages(rows.map((row) => row.id))
   return rows.map((row) => toService(row, images))
@@ -111,7 +111,7 @@ export async function listServices() {
 
 export async function listServiceSummaries() {
   const rows = await query<ServiceSummaryRow>(
-    `SELECT id, title, description, cover_object_key, cover_name, updated_at FROM services ${LIST_ORDER}`,
+    `SELECT id, title, description, cover_object_key, cover_name, updated_at FROM cms_services ${LIST_ORDER}`,
   )
   return rows.map(toServiceSummary)
 }
@@ -119,13 +119,13 @@ export async function listServiceSummaries() {
 export async function readService(id: string) {
   if (!isUuid(id)) fail(400, "That service id is not valid.")
   const rows = await query<ServiceRow>(
-    "SELECT id, title, description, content, cover_object_key, cover_name, updated_at FROM services WHERE id = $1",
+    "SELECT id, title, description, content, cover_object_key, cover_name, updated_at FROM cms_services WHERE id = $1",
     [id],
   )
   const row = rows[0]
   if (!row) fail(404, "Service not found.")
   const images = await query<ImageRow>(
-    "SELECT id, service_id, name, object_key, position FROM service_images WHERE service_id = $1 ORDER BY position",
+    "SELECT id, service_id, name, object_key, position FROM cms_service_images WHERE service_id = $1 ORDER BY position",
     [id],
   )
   return toService(row, images)
